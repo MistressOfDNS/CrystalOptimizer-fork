@@ -1,14 +1,14 @@
 package psychodreams.optimizer.mixin;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.item.EndCrystalItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.item.Items;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.EndCrystalItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,22 +18,22 @@ import static psychodreams.optimizer.Optimizer.*;
 
 @Mixin({EndCrystalItem.class})
 public class EndCrystalItemMixin {
-    @Inject(method = {"useOnBlock"}, at = {@At("HEAD")}, cancellable = true)
-    private void modifyDecrementAmount(ItemUsageContext context, CallbackInfoReturnable<ActionResult> cir)
+    @Inject(method = {"useOn"}, at = {@At("HEAD")}, cancellable = true)
+    private void modifyDecrementAmount(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir)
     {
-        ItemStack mainHandStack = mc.player.getMainHandStack();
-        if (mainHandStack.isOf(Items.END_CRYSTAL))
+        ItemStack mainHandStack = mc.player.getMainHandItem();
+        if (mainHandStack.is(Items.END_CRYSTAL))
         {
-            if (isLookingAt(Blocks.OBSIDIAN, generalLookPos().getBlockPos())
-                    || isLookingAt(Blocks.BEDROCK, generalLookPos().getBlockPos()))
+            BlockHitResult lookPos = generalLookPos();
+            if (isLookingAt(Blocks.OBSIDIAN, lookPos.getBlockPos())
+                    || isLookingAt(Blocks.BEDROCK, lookPos.getBlockPos()))
             {
-                HitResult hitResult = mc.crosshairTarget;
-                if (hitResult instanceof BlockHitResult)
+                HitResult hitResult = mc.hitResult;
+                if (hitResult instanceof BlockHitResult hit)
                 {
-                    BlockHitResult hit = (BlockHitResult) hitResult;
                     BlockPos block = hit.getBlockPos();
                     if (canPlaceCrystalServer(block))
-                        context.getStack().decrement(-1);
+                        context.getItemInHand().grow(1);
                 }
             }
         }
